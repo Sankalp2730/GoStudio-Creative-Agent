@@ -5,6 +5,7 @@ process.env.FAL_DEMO = "1";
 process.env.FAL_DEMO_PACE = "0.02";
 const { agent, toSnapshot } = await import("../server/lib/fal.js");
 const { fromHandle, toHandle } = await import("../server/lib/handles.js");
+const { resolveFalCredentials, falCredentialSource } = await import("../server/lib/credentials.js");
 const { toAgentRequest } = await import("../server/lib/request.js");
 const { toTurns } = await import("../server/lib/history.js");
 const { frameNumbersIn, fromUrl } = await import("../shared/media.js");
@@ -87,6 +88,23 @@ test("a key without Agent access is explained", async () => {
   const { describe } = await import("../server/lib/errors.js");
   const e = Object.assign(new Error("This API key requires the AGENT preset permissions"), { status: 403 });
   assert.match(describe(e).message, /AGENT permission preset/);
+});
+
+test("fal credentials accept a raw combined key", () => {
+  assert.equal(resolveFalCredentials({ FAL_KEY: "id-123:secret-456" }), "id-123:secret-456");
+  assert.equal(falCredentialSource({ FAL_KEY: "id-123:secret-456" }), "FAL_KEY");
+});
+
+test("fal credentials remove a copied Authorization header prefix", () => {
+  assert.equal(resolveFalCredentials({ FAL_KEY: "  Authorization: Key id-123:secret-456  " }), "id-123:secret-456");
+  assert.equal(resolveFalCredentials({ FAL_KEY: "Key id-123:secret-456" }), "id-123:secret-456");
+});
+
+test("fal credentials support separate key ID and secret variables", () => {
+  const env = { FAL_KEY: "", FAL_KEY_ID: "id-123", FAL_KEY_SECRET: "secret-456" };
+  assert.equal(resolveFalCredentials(env), "id-123:secret-456");
+  assert.equal(falCredentialSource(env), "FAL_KEY_ID + FAL_KEY_SECRET");
+  assert.equal(resolveFalCredentials({ FAL_KEY_ID: "id-only" }), "");
 });
 
 test("input is validated", () => {

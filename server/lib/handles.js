@@ -6,9 +6,10 @@
  * did not sign, so you can only open chats your own browser started.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { resolveFalCredentials } from "./credentials.js";
 function secret() {
-  const base = process.env.APP_SECRET || process.env.FAL_KEY || (process.env.FAL_DEMO === "1" ? "demo" : "");
-  if (!base) throw new Error("Set FAL_KEY (or APP_SECRET) before signing handles");
+  const base = process.env.APP_SECRET || resolveFalCredentials() || (process.env.FAL_DEMO === "1" ? "demo" : "");
+  if (!base) throw new Error("Set FAL_KEY (or FAL_KEY_ID + FAL_KEY_SECRET), or APP_SECRET, before signing handles");
   return `canvas-handles:${base}`;
 }
 function sign(kind, id) {

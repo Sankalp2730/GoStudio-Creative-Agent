@@ -1,13 +1,14 @@
 import { createFalClient } from "@fal-ai/client";
+import { resolveFalCredentials } from "./credentials.js";
 import { demoFetch } from "./demo-backend.js";
 import { toHandle } from "./handles.js";
 export const isDemo = () => process.env.FAL_DEMO === "1";
-export const isConfigured = () => isDemo() || Boolean(process.env.FAL_KEY);
+export const isConfigured = () => isDemo() || Boolean(resolveFalCredentials());
 /** Demo mode swaps only the network layer, so the real SDK still runs on every request. */
 export function agent() {
   return isDemo()
     ? createFalClient({ credentials: "demo", fetch: demoFetch }).agent
-    : createFalClient({ credentials: process.env.FAL_KEY }).agent;
+    : createFalClient({ credentials: resolveFalCredentials() }).agent;
 }
 /** Trim a fal response to what the interface needs. Reasoning text and tool arguments stay on the server. */
 export function toSnapshot(r) {
@@ -32,7 +33,7 @@ export async function createUpload(name, mime) {
     "https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Key ${process.env.FAL_KEY ?? "demo"}` },
+      headers: { "Content-Type": "application/json", Authorization: `Key ${resolveFalCredentials() || "demo"}` },
       body: JSON.stringify({ content_type: mime, file_name: name }),
     },
   );

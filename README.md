@@ -35,7 +35,17 @@ npm install
 cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 ```
 
-Create a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys) with the **AGENT** permission preset, add a little credit, and put the key in `.env`. Then:
+### Get a fal key
+
+The key needs the **AGENT** permission preset; any other key gets a 403. If the [dashboard](https://fal.ai/dashboard/keys) does not list AGENT, create the key with fal's official command-line tool (needs Python):
+
+```bash
+python -m pip install --upgrade fal
+python -m fal auth login
+python -m fal keys create --preset AGENT --desc canvas
+```
+
+Put the value it prints in `.env` after `FAL_KEY=`, without the quotes. The account also needs a little credit. Then:
 
 ```bash
 npm run check:fal        # free: tells you whether the key can use the Agent
@@ -46,7 +56,7 @@ npm run dev              # http://localhost:5173
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| `FAL_KEY` | Yes, except in demo mode | Used only on the server. Never sent to the browser. |
+| `FAL_KEY` | Yes, except in demo mode | Used only on the server. Never sent to the browser. `FAL_KEY_ID` and `FAL_KEY_SECRET` also work as a pair. |
 | `ACCESS_CODE` | Before sharing a public link | Visitors must enter it, because every generation spends your credit. |
 | `APP_SECRET` | No | Signs the chat links kept in each browser. Without it they are derived from `FAL_KEY`, so changing the key hides old chats. |
 | `PORT` | No | Server port. The default is 8787. |

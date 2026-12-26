@@ -21,16 +21,21 @@ export function describe(error) {
   const say = (status, message, retryable) => ({ status, message, retryable });
   if (error instanceof UserError) return say(error.status, error.message, error.retryable);
   const status = error?.status;
-  if (status === 401) return say(502, "fal rejected the API key. Check FAL_KEY on the server.", false);
-  if (status === 402) return say(502, "The fal account is out of credit. Top it up, then retry.", true);
-  if (status === 403 && /AGENT/.test(error.message))
+  if (status === 401)
     return say(
       502,
-      "This fal key can't use the Agent. Create a new key with the AGENT permission preset, put it in .env and restart.",
+      "fal rejected the API key (401). Check that you copied the complete, active key into .env; do not include an Authorization: Key prefix.",
       false,
     );
+  if (status === 402) return say(502, "The fal account is out of credit. Top it up, then retry.", true);
   if (status === 403)
-    return say(502, "The fal account isn't allowed to do this. Check that it has credit, then retry.", true);
+    return say(
+      502,
+      /AGENT/.test(error.message)
+        ? "This fal key can't use the Agent. It needs the AGENT permission preset, which the fal dashboard may not list. See 'Get a fal key' in the README."
+        : `fal denied this request: ${error.message}`,
+      false,
+    );
   if (status === 404) return say(404, "fal no longer has this item.", false);
   if (status === 409)
     return say(409, "This changed while you were looking at it. Reload the chat to see the latest.", false);

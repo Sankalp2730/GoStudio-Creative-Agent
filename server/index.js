@@ -8,6 +8,7 @@ import { demoMedia } from "./lib/demo-media.js";
 import { describe, openHandle, UserError } from "./lib/errors.js";
 import { agent, createUpload, isConfigured, isDemo, toSnapshot } from "./lib/fal.js";
 import { fromHandle, toHandle } from "./lib/handles.js";
+import { falCredentialSource } from "./lib/credentials.js";
 import { toTurns } from "./lib/history.js";
 import { checkKey, toAgentRequest } from "./lib/request.js";
 
@@ -29,7 +30,12 @@ function isUnlocked(req) {
 }
 
 app.get("/api/session", (req, res) => {
-  res.json({ locked: !isUnlocked(req), demo: isDemo(), configured: isConfigured() });
+  res.json({
+    locked: !isUnlocked(req),
+    demo: isDemo(),
+    configured: isConfigured(),
+    credentialSource: falCredentialSource(),
+  });
 });
 
 app.post("/api/session", (req, res) => {
@@ -219,5 +225,9 @@ app.listen(PORT, () => {
   console.log(
     `Canvas server on http://localhost:${PORT}${isDemo() ? " (demo mode: sample media, no credit used)" : ""}`,
   );
-  if (!isConfigured()) console.warn("FAL_KEY is not set. Add it to .env, or run: npm run demo");
+  if (!isConfigured())
+    console.warn(
+      "fal credentials are not set. Add FAL_KEY or FAL_KEY_ID + FAL_KEY_SECRET to .env, or run: npm run demo",
+    );
+  else if (!isDemo()) console.log(`fal credentials loaded from ${falCredentialSource()}. The secret is not displayed.`);
 });
