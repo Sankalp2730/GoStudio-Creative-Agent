@@ -1,6 +1,6 @@
 # Creative Studio AI
 
-**GoStudio Product Engineering Intern assignment — working prototype (live fal integration still needs credentialed testing).**
+**GoStudio Product Engineering Intern assignment — working prototype (live fal flows still need credentialed testing).**
 
 A conversational creative workspace built with React, Vite, Express, and the **fal Agent SDK for JavaScript/TypeScript**. A user describes an image or video they want, sees the Agent's response snapshots, answers clarification/approval requests, and receives media artifacts in the chat.
 
@@ -91,11 +91,10 @@ All fal requests run on the server. The frontend never receives `FAL_KEY`.
 
 ## Validation status
 
-- Repository source and configuration are committed.
-- The server uses the fal Agent SDK alpha API documented for Node.js 22.22+.
-- Syntax checks have passed for the JavaScript/JSX sources prepared in the workspace.
-- A GitHub Actions workflow runs the production build on Node.js 22.22.
-- **Not yet verified in a live fal account:** dependency install/build in this preparation environment, image/video generation, clarification/approval round-trips, and recovery. Complete those checks with Node.js 22.22+ and a real AGENT-scoped key before describing this as fully tested.
+- Public GitHub repository created and source committed.
+- GitHub Actions on Node.js 22.22.0 passes dependency installation, server syntax check (`node --check server/index.js`), and production frontend build (`npm run build`).
+- See the [successful CI run](https://github.com/Sankalp2730/GoStudio-Creative-Agent/actions/runs/51916868248).
+- **Not yet verified against a live fal account:** image/video generation, clarification and approval round-trips, and recovery. Run those manual checks using a real AGENT-scoped key before describing those live paths as tested.
 
 ## Product write-up
 
