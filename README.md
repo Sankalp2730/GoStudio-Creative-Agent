@@ -93,7 +93,7 @@ All fal requests run on the server. The frontend never receives `FAL_KEY`.
 
 - Public GitHub repository created and source committed.
 - GitHub Actions on Node.js 22.22.0 passes dependency installation, server syntax check (`node --check server/index.js`), and production frontend build (`npm run build`).
-- See the [successful CI run](https://github.com/Sankalp2730/GoStudio-Creative-Agent/actions/runs/51916868248).
+- See the [successful CI run](https://github.com/Sankalp2730/GoStudio-Creative-Agent/actions/runs/51917041891).
 - **Not yet verified against a live fal account:** image/video generation, clarification and approval round-trips, and recovery. Run those manual checks using a real AGENT-scoped key before describing those live paths as tested.
 
 ## Product write-up
