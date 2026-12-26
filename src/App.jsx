@@ -72,7 +72,27 @@ export default function App() {
 
   useEffect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)), [chats]);
   useEffect(() => {
-    fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => setHealth({ ok: false }));
+    let cancelled = false;
+
+    const checkHealth = async () => {
+      try {
+        const response = await fetch('/api/health');
+        if (!response.ok) {
+          throw new Error(`Health check failed (${response.status})`);
+        }
+        const data = await response.json();
+        if (!cancelled) setHealth(data);
+      } catch (error) {
+        console.error('Health check failed:', error);
+        if (!cancelled) setHealth({ ok: false });
+      }
+    };
+
+    checkHealth();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
   useEffect(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [messages, progress]);
 
