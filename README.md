@@ -1,115 +1,92 @@
-# Creative Studio AI
+# Canvas: an AI creative agent
 
-**GoStudio Product Engineering Intern assignment — working prototype (live fal flows still need credentialed testing).**
+Describe an image or video in a chat. An agent built on the [fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) makes it, and you keep editing it in the same conversation.
 
-A conversational creative workspace built with React, Vite, Express, and the **fal Agent SDK for JavaScript/TypeScript**. A user describes an image or video they want, sees the Agent's response snapshots, answers clarification/approval requests, and receives media artifacts in the chat.
+Every result gets a **frame number**. Click Edit, or just type "make frame 2 warmer".
 
-## Version 1 — shipped scope
+## Version 1: what is live
 
-- Prompt-first chat for image and video requests.
-- fal Agent SDK alpha orchestration using `createFalClient().agent`.
-- Live response snapshots streamed to the browser using Server-Sent Events.
-- Agent questions and approval requests, with answer/continue actions.
-- Conversation continuity using the Agent conversation ID.
-- Browser-local conversation history, including response IDs for recovery.
-- Public reference URL field passed as text context to the Agent.
-- Clear missing-key, validation, and request-failure states.
-- Image previews, video player, and links to open generated artifacts.
+1. **Chat to image or video.** Type a request, watch the agent work, get the result in the thread.
+2. **Live progress.** Replies appear as they are written, and each running job has its own progress card. You can stop at any time.
+3. **Edit what you made.** Edit, Animate and Download on each result. Mentioning a frame number attaches that frame.
+4. **Bring your own media.** Upload, paste or drag in photos, videos and audio, or attach a link.
+5. **Questions and approvals.** The agent's questions appear as tappable choices. "Ask me first" makes it wait for a yes before spending credit.
+6. **Past chats.** Reopen, continue or delete. A refresh in the middle of a run picks up where it was.
+7. **Failures you can act on.** Clear messages, and a Retry that cannot pay for the same request twice.
 
-## Version 2 — next priorities
+## Version 2: what comes next, in order
 
-1. Direct image/video uploads and reference-based editing using the Agent SDK's typed media inputs.
-2. Server-side history and accounts for cross-device creative projects.
-3. Advanced plan editing, checkpoints, and explicit final-artifact selection.
-4. Model preferences, generation settings, and saved skills.
-5. Asset collections and a reusable media library.
-6. Audio and 3D workflows.
+1. **User login.** Chats follow you to another device; today the list lives in one browser.
+2. **Per-person spending limits.** Needed before this can be opened to the public without an access code.
+3. **Model selection.** People who know the models want control. Today the agent chooses, or you name a model in your message.
+4. **Saved skills.** Turn a look you like into a one-click recipe, so repeat work stays consistent.
+5. **Media library.** Find a picture without remembering which chat it came from.
+6. **Editable plans.** Change the steps of a longer job before it runs.
+7. **Audio and 3D as first-class results.** Audio already plays and 3D can be downloaded, but there is no 3D preview.
 
-## Tech stack
+## Run it
 
-- React 18 + Vite
-- Node.js + Express
-- `@fal-ai/client@1.11.0-alpha.4` (pinned to the version specified in fal's Agent SDK Quickstart)
-- Server-Sent Events (SSE)
-- Browser `localStorage` for prototype history
-
-## Requirements
-
-- **Node.js 22.22 or later** (see `.nvmrc`)
-- npm
-- fal account and an API key created with the **AGENT permission preset**
-
-## Setup
+You need Node.js 22.22 or later.
 
 ```bash
+git clone https://github.com/Sankalp2730/GoStudio-Creative-Agent.git
+cd GoStudio-Creative-Agent
 npm install
-cp .env.example .env
+cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 ```
 
-Set your fal key in `.env`:
-
-```env
-FAL_KEY=your_fal_api_key_here
-PORT=8787
-```
-
-Start the development server and frontend:
+Create a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys) with the **AGENT** permission preset, add a little credit, and put the key in `.env`. Then:
 
 ```bash
-npm run dev
+npm run check:fal        # free: tells you whether the key can use the Agent
+npm run dev              # http://localhost:5173
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+**No key?** `npm run demo` runs the whole app at http://localhost:8787 with sample media and spends nothing.
 
-Build and run production:
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `FAL_KEY` | Yes, except in demo mode | Used only on the server. Never sent to the browser. |
+| `ACCESS_CODE` | Before sharing a public link | Visitors must enter it, because every generation spends your credit. |
+| `APP_SECRET` | No | Signs the chat links kept in each browser. Without it they are derived from `FAL_KEY`, so changing the key hides old chats. |
+| `PORT` | No | Server port. The default is 8787. |
 
-```bash
-npm run build
-npm start
+| Command | What it does |
+| --- | --- |
+| `npm test` | Tests the server logic through the real SDK, against the demo backend |
+| `npm run check:fal -- --generate` | Makes one real image. Uses a little credit. |
+| `npm run build`, then `npm start` | Production: one server for the page and the API, on port 8787 |
+
+To deploy, use any host that runs a Node server. Build with `npm ci --include=dev && npm run build`, start with `npm start`, and set `FAL_KEY`, `ACCESS_CODE` and `APP_SECRET`.
+
+## How it works
+
+```
+Browser ── POST /api/messages ──────────► responses.create     starts the work, returns at once
+        ── GET  /api/responses/:id/stream ► responses.stream    full snapshots over SSE
+        ── POST /api/responses/:id/answer ► responses.answer    questions and approvals
+        ── POST /api/responses/:id/cancel ► responses.cancel
+        ── GET  /api/conversations/:id ───► conversations.items  rebuilds a past chat
+        ── POST /api/uploads ─► one-time address, then the file goes straight to fal storage
 ```
 
-The Express server serves the built `dist` directory after the production build.
+- **Starting and watching are separate requests.** If the connection drops, the browser reconnects to the same response. Nothing runs again.
+- **Snapshots replace, never append.** The SDK sends the full state each time, so the interface draws the newest one.
+- **Each send has an idempotency key**, saved in the browser before the request leaves. Retrying with the same key returns the original run.
+- **No database.** fal stores the conversations. The browser stores signed handles, and the server refuses any ID it did not sign, so visitors sharing one key cannot open each other's chats.
+- **Demo mode replaces only `fetch`** underneath the real SDK, so tests cover the SDK's own parsing and streaming too.
 
-## Environment variables
+| Path | What is there |
+| --- | --- |
+| `server/index.js` | Every route |
+| `server/lib/` | fal client, signed handles, request checks, history, errors, demo backend |
+| `src/components/useStudio.js` | All chat state |
+| `src/components/` | Thread, frames, questions, composer, sidebar |
+| `shared/media.js` | Media rules used by both sides |
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `FAL_KEY` | Yes | Server-only fal Agent API key. Never expose this key in browser/Vite code. |
-| `PORT` | No | Express API port; defaults to `8787`. |
+## Known limits
 
-## Architecture and behavior
-
-1. The browser posts the prompt, selected media preference, optional reference URL, and existing Agent conversation ID to `POST /api/agent`.
-2. The server uses `agent.stream()` and emits complete response snapshots to the browser over SSE.
-3. The browser stores the Agent conversation ID, response IDs, pending inputs, and artifact URLs in local history.
-4. Pending questions and approvals are sent to `POST /api/agent/answer`, which calls `agent.responses.answer()` and resumes observation of the same response.
-5. Interrupted tasks can be re-read with `POST /api/agent/recover`, which calls `responses.retrieve()` and `responses.stream()`.
-
-All fal requests run on the server. The frontend never receives `FAL_KEY`.
-
-**Reference URL limitation:** the URL input is currently passed as textual context to the Agent. Local photo/video file uploads and direct media editing are Version 2, not implemented in this release.
-
-## Validation status
-
-- Public GitHub repository created and source committed.
-- GitHub Actions on Node.js 22.22.0 passes dependency installation, server syntax check (`node --check server/index.js`), and production frontend build (`npm run build`).
-- See the [successful CI run](https://github.com/Sankalp2730/GoStudio-Creative-Agent/actions/runs/51917041891).
-- **Not yet verified against a live fal account:** image/video generation, clarification and approval round-trips, and recovery. Run those manual checks using a real AGENT-scoped key before describing those live paths as tested.
-
-## Product write-up
-
-See [WRITEUP.md](./WRITEUP.md) for the one-page product rationale, user problems, feature prioritisation, time allocation, Version 1/Version 2 trade-offs, learnings, and outstanding validation.
-
-## Official fal references
-
-- [Agent SDK overview](https://fal.ai/docs/documentation/agent/sdk)
-- [Agent SDK Quickstart](https://fal.ai/docs/documentation/agent/sdk/quickstart)
-- [Client configuration](https://fal.ai/docs/documentation/agent/sdk/configuration)
-- [Responses and recovery](https://fal.ai/docs/documentation/agent/sdk/responses)
-- [Questions and approvals](https://fal.ai/docs/documentation/agent/sdk/inputs)
-- [Media and costs](https://fal.ai/docs/documentation/agent/sdk/media)
-- [fal API keys](https://fal.ai/dashboard/keys)
-
-## Submission
-
-GoStudio assignment: careers@email.gostudio.ai.
+- The SDK is pinned to exactly `1.11.0-alpha.4`. The later `1.11.0-alpha.6` and `1.11.0` releases do not include the `agent` client, so do not upgrade it.
+- `server/lib/fal.js` asks fal's storage service for an upload address directly, the same call the SDK makes internally. That avoids sending large files through this server, but it is not a documented endpoint.
+- Uploads are limited to 90 MB each. Clearing browser data clears the chat list.
+- The cost shown is what fal has recorded for media. It can lag behind.

@@ -1,37 +1,42 @@
-# Canvas — Product Engineering Write-up
+# Canvas: write-up
 
-## Version 1 — what I chose to ship
+**The user I had in mind** knows what they want to see but not which model to use or how to prompt it. They judge the app on their first result, and then on their second request, which is almost always "nice, but change this".
 
-- **fal Agent SDK alpha:** the Agent interprets the creative brief and selects the workflow rather than the application hard-coding one model endpoint.
-- **Prompt-first image/video chat:** a first-time user describes the desired outcome and selects a preferred output type.
-- **Live Agent progress:** complete response snapshots appear in the conversation while work is running.
-- **Clarifications and approvals:** pending input requests are shown in the chat and can be answered before the Agent continues.
-- **Conversation continuity:** follow-up requests reuse the Agent conversation ID; browser history stores response IDs for recovery.
-- **Reference URL context:** users can provide a public URL as text context.
-- **Response recovery and errors:** a saved response ID can be retrieved and streamed again after a disconnect; failures are visible.
+## The problems I focused on
 
-## Version 2 — what I would build next
+1. **A blank box is intimidating.** Four starting points fill in a real request that can be edited before sending.
+2. **Waiting feels like it is broken.** Each job has a progress card, a timer and a Stop button.
+3. **The first result is rarely the last.** Every result has a number, so "make frame 2 warmer" works. The actual frame goes to the agent, not only the words.
+4. **Every mistake costs money.** A refresh, a dropped connection or a second click must never pay twice, and cautious users can ask to approve each generation.
 
-1. Direct photo/video uploads and editing using typed Agent media inputs.
-2. Server-side history and accounts for cross-device creative projects.
-3. Advanced plan editing, checkpoints, and final-artifact selection.
-4. Model preferences and generation controls.
-5. Saved skills and reusable workflows.
-6. Media library and collections.
-7. Audio and 3D generation.
+## Version 1, and why
 
-## User problems and product judgement
+| Feature | Why it made the cut |
+| --- | --- |
+| Chat to image or video, with live progress | It is the product |
+| Edit, Animate and Download on each result | Most of the value comes after the first result |
+| Upload, paste, drag or link media | People want to work on their own photos |
+| Questions as tappable choices, and approvals | Faster than typing, and it protects spending |
+| Past chats that survive a refresh | Videos take long enough that people leave and come back |
+| Clear failures with a safe Retry | Generation fails sometimes, and trust is lost there |
 
-People creating visual content often need to understand model names, switch between separate tools, and wait without knowing whether a generation is progressing. I focused on one simple loop: describe the desired result, choose image or video, see the Agent work, and receive media in the same conversation. Live progress reduces uncertainty during asynchronous tasks. Clarifications and approvals let the Agent ask the user rather than guessing. Browser history makes it possible to return to earlier creative work without adding the scope of accounts and a database.
+## Version 2, in order
 
-## Time and trade-offs
+1. **User login**: chats follow you across devices.
+2. **Per-person spending limits**: needed to open the app to the public.
+3. **Model selection**: control for people who know the models.
+4. **Saved skills**: repeat a look in one click.
+5. **Media library**: find a result without remembering its chat.
+6. **Editable plans**: correct a long job before it runs.
+7. **Audio and 3D as first-class results**: complete the media types.
 
-The planned 10-hour allocation is: chat/composer and results layout (2h), Agent SDK server integration and streaming (3h), question/approval and recovery interactions (1h), history and reference URL context (1h), and error handling, documentation, and manual checks (3h). This fits the assignment's one-to-two-day budget. I deferred local media upload/editing, cloud history/accounts, plan editing, advanced settings, saved skills, audio, and 3D because each introduces extra product or integration surface before the first prompt-to-result workflow is verified.
+**The hardest cut was login.** It would have used a large part of the time and added a step before the first result. Signed links keep chats private to a browser without it. The cost is that history does not move between devices, so login is first in Version 2.
+
+**I also cut the model menu.** Choosing a model is the decision a first-time user is least ready to make, and the agent already does it.
 
 ## What I learned
 
-The key product decision was to protect the core conversational loop from feature creep. I also learned to keep provider credentials server-side, stream complete response snapshots rather than only a spinner, and persist response identifiers so an interrupted task can be inspected without creating duplicate work.
-
-## Implementation status and remaining verification
-
-The source uses React, Vite, Express, the fal Agent SDK alpha (`@fal-ai/client@1.11.0-alpha.4`), Server-Sent Events, and browser local storage. The SDK version is pinned to the version named in fal's Agent SDK Quickstart. The app uses `createFalClient().agent`, `agent.stream()`, `agent.responses.answer()`, `agent.responses.retrieve()`, and `agent.responses.stream()` for the prompt, progress, input, and recovery paths. fal's current quickstart specifies Node.js 22.22 or later and an API key with the AGENT permission preset. GitHub Actions has successfully installed dependencies on Node.js 22.22.0, checked the server syntax, and built the frontend. The real fal image/video, clarification, approval, and recovery flows still require a real AGENT-scoped key and manual end-to-end testing.
+- **Separate starting work from watching it.** Once those were two requests, refresh, reconnect and Retry became simple.
+- **Alpha means check the package, not only the docs.** The newest SDK release does not contain the agent client. The version in the docs does, so I pinned it exactly.
+- **One shared key makes privacy the app's job.** fal would return any chat to my server, so my server has to decide who may ask.
+- **A fake backend under the real SDK was worth building.** I could test failures, approvals and lost replies without spending credit.

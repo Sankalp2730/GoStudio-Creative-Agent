@@ -3,26 +3,35 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": { "node": ">=22.22.0" },
+  "engines": {
+    "node": ">=22.22.0"
+  },
   "scripts": {
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:client": "vite --host 0.0.0.0",
+    "dev:client": "vite",
     "dev:server": "node --watch server/index.js",
+    "demo": "vite build && node server/index.js --demo",
+    "check:fal": "node scripts/check-fal.js",
+    "test": "node --test tests/app.test.js",
     "build": "vite build",
     "start": "node server/index.js"
   },
   "dependencies": {
     "@fal-ai/client": "1.11.0-alpha.4",
-    "cors": "^2.8.5",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
+    "prettier": "^3.10.3",
     "vite": "^6.0.5"
   }
 }
