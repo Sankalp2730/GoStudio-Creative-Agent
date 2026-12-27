@@ -28,6 +28,12 @@ export function describe(error) {
       false,
     );
   if (status === 402) return say(502, "The fal account is out of credit. Top it up, then retry.", true);
+  if (status === 403 && /locked/i.test(error.message))
+    return say(
+      502,
+      "fal has locked this account, usually because it is out of credit. Add credit at fal.ai/dashboard/billing, then retry.",
+      true,
+    );
   if (status === 403)
     return say(
       502,

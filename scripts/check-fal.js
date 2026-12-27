@@ -52,7 +52,7 @@ try {
   const friendly = describe({ status, message: error?.message ?? "Request failed" });
   console.error(`Fal check failed (HTTP ${status}): ${friendly.message}`);
   if (status === 401) console.error("Likely cause: wrong, incomplete, expired, or revoked key.");
-  else if (status === 403)
+  else if (status === 403 && /AGENT/.test(error.message))
     console.error(
       "To make an AGENT key: python -m fal auth login, then python -m fal keys create --preset AGENT --desc canvas",
     );

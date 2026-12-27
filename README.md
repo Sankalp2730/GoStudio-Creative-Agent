@@ -24,6 +24,12 @@ Every result gets a **frame number**. Click Edit, or just type "make frame 2 war
 6. **Editable plans.** Change the steps of a longer job before it runs.
 7. **Audio and 3D as first-class results.** Audio already plays and 3D can be downloaded, but there is no 3D preview.
 
+## Testing status
+
+- **Tested:** the full flow in demo mode, which runs the real fal Agent SDK against a local stand-in for fal's servers. It covers sending, live progress, results, edits, uploads, questions, approvals, stopping, refresh, retry and history.
+- **Tested against live fal:** the app reaches the Agent API with an AGENT key.
+- **Not tested yet:** a real generation. The fal account used for development is locked, and fal answers `403 Account is locked`. To test it, add an AGENT key from a funded account and run `npm run check:fal -- --generate`.
+
 ## Run it
 
 You need Node.js 22.22 or later.

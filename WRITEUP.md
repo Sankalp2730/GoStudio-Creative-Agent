@@ -40,3 +40,5 @@
 - **Alpha means check the package, not only the docs.** The newest SDK release does not contain the agent client. The version in the docs does, so I pinned it exactly.
 - **One shared key makes privacy the app's job.** fal would return any chat to my server, so my server has to decide who may ask.
 - **A fake backend under the real SDK was worth building.** I could test failures, approvals and lost replies without spending credit.
+
+**Testing status:** I tested the full flow in demo mode, which runs the real SDK with sample media. I have not yet tested a real generation, because my fal account is locked. With an AGENT key from a funded account, the same code calls fal.

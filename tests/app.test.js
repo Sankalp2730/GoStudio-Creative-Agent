@@ -90,6 +90,13 @@ test("a key without Agent access is explained", async () => {
   assert.match(describe(e).message, /AGENT permission preset/);
 });
 
+test("a locked fal account is explained", async () => {
+  const { describe } = await import("../server/lib/errors.js");
+  const result = describe(Object.assign(new Error("Account is locked"), { status: 403 }));
+  assert.match(result.message, /out of credit/);
+  assert.equal(result.retryable, true);
+});
+
 test("fal credentials accept a raw combined key", () => {
   assert.equal(resolveFalCredentials({ FAL_KEY: "id-123:secret-456" }), "id-123:secret-456");
   assert.equal(falCredentialSource({ FAL_KEY: "id-123:secret-456" }), "FAL_KEY");
