@@ -1,7 +1,7 @@
 /** Checks what the browser sent and turns it into a fal Agent request. */
 import { CREATE_MODELS, DEFAULT_MODEL } from "../../shared/models.js";
 import { openHandle, UserError } from "./errors.js";
-import { asksForVideo, rulesFor } from "./guard.js";
+import { asksForVideo, modelNote } from "./guard.js";
 const ASPECTS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4"]);
 export const MAX_ATTACHMENTS = 8;
 export const MAX_TEXT = 8000;
@@ -46,7 +46,7 @@ export function toAgentRequest(body) {
         role: "user",
         content: [
           { type: "input_text", text },
-          { type: "input_text", text: rulesFor(model) },
+          { type: "input_text", text: modelNote(model) },
           ...attachments.map(toPart),
         ],
       },

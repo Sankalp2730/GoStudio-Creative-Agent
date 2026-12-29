@@ -36,7 +36,25 @@ async function liveTest(withEdit) {
   const send = async (label, text, extra = {}) => {
     console.log(`${label}. This uses a little credit…`);
     const request = toAgentRequest({ text, attachments: [], model: "fal-ai/flux/schnell", ...extra });
-    const result = await agent.run(request, { timeoutMs: 300_000 });
+    let result = await agent.run(request, { timeoutMs: 300_000 });
+    // The agent may stop to ask. Approve, or take the first option, so the check can finish unattended.
+    for (let i = 0; i < 3 && result.pending_inputs.length; i++) {
+      const ask = result.pending_inputs[0];
+      console.log(`  The agent asked: ${ask.prompt || "a question"}`);
+      const answer =
+        ask.kind === "approval"
+          ? { kind: "approval", decision: "approve" }
+          : {
+              kind: "answers",
+              answers: ask.questions.map((q) => ({
+                question_id: q.id,
+                selected_option_ids: q.options.slice(0, 1).map((o) => o.id),
+                ...(q.options.length ? {} : { text: "Your choice" }),
+              })),
+            };
+      await agent.responses.answer(result.id, { input_request_id: ask.id, answer });
+      result = await agent.responses.wait(result.id, { timeoutMs: 300_000 });
+    }
     const image = result.artifacts.find((a) => a.media_type === "image" && a.files?.length);
     if (!image) {
       const why = result.error?.message ?? (result.output_text || "No output returned.");
@@ -47,17 +65,13 @@ async function liveTest(withEdit) {
   };
   const made = await send(
     "Making one image",
-    "One simple image of a red paper boat on calm water. Do not ask questions.",
+    "A simple square illustration of one red paper boat on calm blue water, plain background.",
   );
   if (withEdit)
-    await send(
-      "Editing that image",
-      "Change the boat to blue and keep everything else the same. Do not ask questions.",
-      {
-        conversation: toHandle("conversation", made.id),
-        attachments: [{ kind: "frame", artifactId: made.image.id }],
-      },
-    );
+    await send("Editing that image", "Change the boat to blue and keep everything else the same.", {
+      conversation: toHandle("conversation", made.id),
+      attachments: [{ kind: "frame", artifactId: made.image.id }],
+    });
   const { models } = await agent.conversations.generationSummary(made.id);
   if (!models.length) console.log("fal has not listed the models used yet. Check them in the fal dashboard.");
   for (const m of models) {

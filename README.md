@@ -32,7 +32,7 @@ The app may use only these six fal models. The list lives in `shared/models.js`.
 - **Create:** `google/nano-banana-2.1` (default), `openai/gpt-image-2`, `fal-ai/flux/dev`, `fal-ai/flux/schnell`
 - **Edit:** `google/nano-banana-2.1/edit`, `openai/gpt-image-2/edit`
 
-The SDK offers a preferred model but no hard limit, so the app adds four checks: the server accepts only models on the list, refuses video requests before they reach fal, sends the rules to the agent with every message, and cancels a run if it sees any other model. The last check depends on what fal reports while a run is being watched, so it is a safety net and not a guarantee.
+The SDK offers a preferred model but no hard limit, so the app adds four checks: the server accepts only models on the list, refuses video requests before they reach fal, asks the agent for the chosen model with every message, and cancels a run if it sees any other model. The last check depends on what fal reports while a run is being watched, so it is a safety net and not a guarantee.
 
 ## Testing
 

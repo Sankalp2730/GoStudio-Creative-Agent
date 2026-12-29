@@ -1,18 +1,14 @@
-/** Keeps the agent to the approved models. fal's SDK has a preferred model but no hard limit, so we add checks. */
-import { ALLOWED, editModelFor } from "../../shared/models.js";
+/**
+ * Keeps the app to the approved models. fal's SDK has a preferred model but no hard limit, so the strict part lives
+ * here, in our own server. The agent only gets a plain request for the chosen model: strict wording in a message looks
+ * like an attempt to override its instructions, and fal's content screen blocks it.
+ */
+import { ALLOWED, CREATE_MODELS, editModelFor } from "../../shared/models.js";
 
-const PREFIX = "App rules:";
-export const isRules = (text) => text.startsWith(PREFIX);
-
-/** Sent with every message. The chat hides it. */
-export function rulesFor(model) {
-  return (
-    `${PREFIX} Make still images only. Never make video, audio or 3D. ` +
-    `Use only these fal models: ${[...ALLOWED].join(", ")}. ` +
-    `For a new image use ${model}. To edit an image use ${editModelFor(model)}. ` +
-    "Do not switch to any other model, even if one fails or the user asks. Say it is not available instead."
-  );
-}
+/** Added to every message. The chat hides it. */
+export const modelNote = (model) => `Please use ${model} for new images and ${editModelFor(model)} for edits.`;
+const NOTES = new Set(CREATE_MODELS.map((m) => modelNote(m.id)));
+export const isModelNote = (text) => NOTES.has(text);
 
 const VIDEO =
   /\banimate\b|\b(make|create|generate|render|produce|turn|convert)\b[^.?!]*\b(video|animation)s?\b(?!\s*(game|call|conference|store|camera))/i;

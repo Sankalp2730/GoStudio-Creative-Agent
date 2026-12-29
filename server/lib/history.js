@@ -1,12 +1,12 @@
 /** Rebuilds a chat from the items fal saved. fal is the only database this app has. */
-import { isRules } from "./guard.js";
+import { isModelNote } from "./guard.js";
 
 function readInput(input) {
   if (typeof input === "string") return { text: input, attachments: [] };
   const texts = [];
   const attachments = [];
   for (const part of input[0]?.content ?? []) {
-    if (part.type === "input_text" && isRules(part.text)) continue;
+    if (part.type === "input_text" && isModelNote(part.text)) continue;
     else if (part.type === "input_text") texts.push(part.text);
     else if (part.type === "input_image")
       attachments.push({ kind: "image", url: part.image_url, name: nameOf(part.image_url) });

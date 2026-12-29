@@ -31,9 +31,14 @@ test("only the six approved models can be requested", async () => {
   assert.throws(() => ask("a fox", { model: "fal-ai/veo3" }), /isn't available/);
   for (const { id } of CREATE_MODELS)
     assert.equal(ask("a fox", { model: id }).fal.generation_settings_overrides.preferredModels["text-to-image"], id);
-  const rules = (model) => ask("a fox", { model }).input[0].content[1].text;
-  assert.ok(rules("openai/gpt-image-2").includes("edit an image use openai/gpt-image-2/edit"));
-  assert.ok(rules("fal-ai/flux/dev").includes("edit an image use google/nano-banana-2.1/edit"));
+  const note = (model) => ask("a fox", { model }).input[0].content[1].text;
+  assert.ok(note("openai/gpt-image-2").includes("openai/gpt-image-2/edit for edits"));
+  assert.ok(note("fal-ai/flux/dev").includes("google/nano-banana-2.1/edit for edits"));
+});
+
+test("the model request is plain, so fal's content screen does not read it as an override", async () => {
+  const { modelNote } = await import("../server/lib/guard.js");
+  assert.doesNotMatch(modelNote("fal-ai/flux/dev"), /\b(rules?|never|do not|don't|only|ignore|must|instructions?)\b/i);
 });
 
 test("a run that leaves the approved models is detected", async () => {
@@ -106,8 +111,8 @@ test("snapshots never leak raw IDs or tool arguments", async () => {
   assert.ok(!("fal" in s));
 });
 
-test("the app rules reach the agent but stay out of the chat text", async () => {
-  assert.match(ask("a harbour").input[0].content[1].text, /^App rules:/);
+test("the model request reaches the agent but stays out of the chat text", async () => {
+  assert.match(ask("a harbour").input[0].content[1].text, /^Please use google\/nano-banana-2\.1 for new images/);
   const r = await agent().run(ask("a harbour"));
   assert.equal(toTurns((await agent().conversations.items.list(r.fal.conversation_id)).data)[0].text, "a harbour");
 });

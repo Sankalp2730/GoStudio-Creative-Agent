@@ -2,7 +2,7 @@
  * A stand-in for fal's servers, used by `npm run demo` and the tests. It replaces `fetch` underneath the real SDK
  * and speaks the same format. It returns sample images, runs no model and spends nothing.
  */
-import { isRules } from "./guard.js";
+import { isModelNote } from "./guard.js";
 
 // Route files are bundled separately, so shared state has to sit on globalThis.
 const g = globalThis;
@@ -200,7 +200,7 @@ function start(request) {
   if (request.conversation && !demo.chats.has(chat)) return null;
   const content =
     typeof request.input === "string" ? [{ type: "input_text", text: request.input }] : request.input[0].content;
-  const text = content.map((c) => (c.type === "input_text" && !isRules(c.text) ? c.text : "")).join(" ");
+  const text = content.map((c) => (c.type === "input_text" && !isModelNote(c.text) ? c.text : "")).join(" ");
   const hasReference = content.some((c) => c.type !== "input_text");
   const run = {
     text,
