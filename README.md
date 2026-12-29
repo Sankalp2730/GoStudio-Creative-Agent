@@ -1,34 +1,43 @@
 # Canvas: an AI creative agent
 
-Describe an image or video in a chat. An agent built on the [fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) makes it, and you keep editing it in the same conversation.
+Describe an image in a chat. An agent built on the [fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) makes it, and you keep editing it in the same conversation.
 
 Every result gets a **frame number**. Click Edit, or just type "make frame 2 warmer".
 
 ## Version 1: what is live
 
-1. **Chat to image or video.** Type a request, watch the agent work, get the result in the thread.
+1. **Chat to image.** Type a request, watch the agent work, get the result in the thread.
 2. **Live progress.** Replies appear as they are written, and each running job has its own progress card. You can stop at any time.
-3. **Edit what you made.** Edit, Animate and Download on each result. Mentioning a frame number attaches that frame.
-4. **Bring your own media.** Upload, paste or drag in photos, videos and audio, or attach a link.
-5. **Questions and approvals.** The agent's questions appear as tappable choices. "Ask me first" makes it wait for a yes before spending credit.
-6. **Past chats.** Reopen, continue or delete. A refresh in the middle of a run picks up where it was.
-7. **Failures you can act on.** Clear messages, and a Retry that cannot pay for the same request twice.
+3. **Edit what you made.** Edit and Download on each result. Mentioning a frame number attaches that frame.
+4. **Bring your own media.** Upload, paste or drag in photos, or attach a link.
+5. **Model choice.** Four image models with plain hints. Edits go to a matching edit model.
+6. **Questions and approvals.** The agent's questions appear as tappable choices. "Ask me first" makes it wait for a yes before spending credit.
+7. **Past chats.** Reopen, continue or delete. A refresh in the middle of a run picks up where it was.
+8. **Failures you can act on.** Clear messages, and a Retry that cannot pay for the same request twice.
 
 ## Version 2: what comes next, in order
 
-1. **User login.** Chats follow you to another device; today the list lives in one browser.
-2. **Per-person spending limits.** Needed before this can be opened to the public without an access code.
-3. **Model selection.** People who know the models want control. Today the agent chooses, or you name a model in your message.
+1. **Video.** The biggest gap for users. The assignment key allows images only, so Version 1 leaves it out.
+2. **User login.** Chats follow you to another device; today the list lives in one browser.
+3. **Per-person spending limits.** Needed before this can be opened to the public without an access code.
 4. **Saved skills.** Turn a look you like into a one-click recipe, so repeat work stays consistent.
 5. **Media library.** Find a picture without remembering which chat it came from.
 6. **Editable plans.** Change the steps of a longer job before it runs.
 7. **Audio and 3D as first-class results.** Audio already plays and 3D can be downloaded, but there is no 3D preview.
 
-## Testing status
+## Approved models
 
-- **Tested:** the full flow in demo mode, which runs the real fal Agent SDK against a local stand-in for fal's servers. It covers sending, live progress, results, edits, uploads, questions, approvals, stopping, refresh, retry and history.
-- **Tested against live fal:** the app reaches the Agent API with an AGENT key.
-- **Not tested yet:** a real generation. The fal account used for development is locked, and fal answers `403 Account is locked`. To test it, add an AGENT key from a funded account and run `npm run check:fal -- --generate`.
+The app may use only these six fal models. The list lives in `shared/models.js`.
+
+- **Create:** `google/nano-banana-2.1` (default), `openai/gpt-image-2`, `fal-ai/flux/dev`, `fal-ai/flux/schnell`
+- **Edit:** `google/nano-banana-2.1/edit`, `openai/gpt-image-2/edit`
+
+The SDK offers a preferred model but no hard limit, so the app adds four checks: the server accepts only models on the list, refuses video requests before they reach fal, sends the rules to the agent with every message, and cancels a run if it sees any other model. The last check depends on what fal reports while a run is being watched, so it is a safety net and not a guarantee.
+
+## Testing
+
+- `npm test` and demo mode cover the full flow through the real fal Agent SDK, against a local stand-in for fal's servers.
+- `npm run check:fal -- --full` tests live fal: it makes one image, edits it, and lists the models used.
 
 ## Run it
 
@@ -70,7 +79,8 @@ npm run dev              # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm test` | Tests the server logic through the real SDK, against the demo backend |
-| `npm run check:fal -- --generate` | Makes one real image. Uses a little credit. |
+| `npm run check:fal -- --generate` | Makes one real image and lists the model used. Uses a little credit. |
+| `npm run check:fal -- --full` | Also edits that image. |
 | `npm run build`, then `npm start` | Production: one server for the page and the API, on port 8787 |
 
 To deploy, use any host that runs a Node server. Build with `npm ci --include=dev && npm run build`, start with `npm start`, and set `FAL_KEY`, `ACCESS_CODE` and `APP_SECRET`.
@@ -95,9 +105,10 @@ Browser ── POST /api/messages ──────────► responses.cr
 | Path | What is there |
 | --- | --- |
 | `server/index.js` | Every route |
-| `server/lib/` | fal client, signed handles, request checks, history, errors, demo backend |
+| `server/lib/` | fal client, signed handles, request checks, model guard, history, errors, demo backend |
 | `src/components/useStudio.js` | All chat state |
 | `src/components/` | Thread, frames, questions, composer, sidebar |
+| `shared/models.js` | The approved models |
 | `shared/media.js` | Media rules used by both sides |
 
 ## Known limits

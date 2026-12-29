@@ -18,9 +18,37 @@ test("a request goes in and an image comes back", async () => {
   assert.equal(r.artifacts[0].media_type, "image");
 });
 
-test("a video request returns a video", async () => {
-  const r = await agent().run(ask("a video of waves"));
-  assert.equal(r.artifacts[0].media_type, "video");
+test("video requests are refused before anything reaches fal", () => {
+  for (const text of ["make a video of waves", "animate this", "turn frame 1 into a short video"])
+    assert.throws(() => ask(text), /images only/);
+  for (const text of ["a poster for a video game", "create a video game poster", "make frame 2 warmer"])
+    assert.doesNotThrow(() => ask(text));
+});
+
+test("only the six approved models can be requested", async () => {
+  const { ALLOWED, CREATE_MODELS } = await import("../shared/models.js");
+  assert.equal(ALLOWED.size, 6);
+  assert.throws(() => ask("a fox", { model: "fal-ai/veo3" }), /isn't available/);
+  for (const { id } of CREATE_MODELS)
+    assert.equal(ask("a fox", { model: id }).fal.generation_settings_overrides.preferredModels["text-to-image"], id);
+  const rules = (model) => ask("a fox", { model }).input[0].content[1].text;
+  assert.ok(rules("openai/gpt-image-2").includes("edit an image use openai/gpt-image-2/edit"));
+  assert.ok(rules("fal-ai/flux/dev").includes("edit an image use google/nano-banana-2.1/edit"));
+});
+
+test("a run that leaves the approved models is detected", async () => {
+  const { findViolation } = await import("../server/lib/guard.js");
+  const response = (output, activities = []) => ({ output, fal: { activities } });
+  const plan = (endpoint_id) => ({
+    type: "message",
+    content: [{ type: "fal.block", kind: "plan", data: { steps: [{ id: "1", label: "x", endpoint_id }] } }],
+  });
+  assert.equal(findViolation(response([plan("fal-ai/flux/dev")])), null);
+  assert.equal(findViolation(response([plan("fal-ai/veo3")])), "fal-ai/veo3");
+  assert.equal(findViolation(response([{ type: "fal.artifact", media_type: "video" }])), "video");
+  const tool = (id) => [{ kind: "tool", name: "generate_media", arguments: { endpoint_id: id } }];
+  assert.equal(findViolation(response([], tool("fal-ai/kling"))), "fal-ai/kling");
+  assert.equal(findViolation(response([], tool("google/nano-banana-2.1/edit"))), null);
 });
 
 test("retrying with the same key never starts a second run", async () => {
@@ -78,9 +106,9 @@ test("snapshots never leak raw IDs or tool arguments", async () => {
   assert.ok(!("fal" in s));
 });
 
-test("the Image and Video buttons reach the agent but stay out of the chat text", async () => {
-  const r = await agent().run(ask("a harbour", { mode: "video" }));
-  assert.equal(r.artifacts[0].media_type, "video");
+test("the app rules reach the agent but stay out of the chat text", async () => {
+  assert.match(ask("a harbour").input[0].content[1].text, /^App rules:/);
+  const r = await agent().run(ask("a harbour"));
   assert.equal(toTurns((await agent().conversations.items.list(r.fal.conversation_id)).data)[0].text, "a harbour");
 });
 

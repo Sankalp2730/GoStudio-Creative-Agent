@@ -444,7 +444,7 @@ svg.lucide {
   border-radius: 7px;
   padding: 4px 10px 4px 4px;
   min-height: 36px;
-  max-width: 220px;
+  max-width: 260px;
 }
 .chip svg {
   margin-left: 6px;
@@ -1004,5 +1004,18 @@ code {
   *::after {
     animation-duration: 3s !important;
     transition: none !important;
+  }
+}
+
+.tools select[aria-label="Model"] {
+  max-width: 260px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  .tools select[aria-label="Model"] {
+    max-width: 120px;
+  }
+  .go {
+    order: 2;
   }
 }

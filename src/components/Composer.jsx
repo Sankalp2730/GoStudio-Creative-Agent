@@ -1,6 +1,7 @@
 import { ArrowUp, Link2, Loader2, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { fromUrl, MAX_UPLOAD_BYTES } from "../../shared/media.js";
+import { CREATE_MODELS, DEFAULT_MODEL } from "../../shared/models.js";
 import { api } from "./api.js";
 import { Chip } from "./Turn.jsx";
 const SHAPES = [
@@ -15,7 +16,7 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
   const [text, setText] = useState("");
   const [items, setItems] = useState([]);
   const [aspect, setAspect] = useState("");
-  const [mode, setMode] = useState("");
+  const [model, setModel] = useState(DEFAULT_MODEL);
   const [review, setReview] = useState(false);
   const [link, setLink] = useState(null);
   const [error, setError] = useState("");
@@ -69,8 +70,8 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
     setError("");
     for (const f of files) {
       const kind = f.type.split("/")[0];
-      if (kind !== "image" && kind !== "video" && kind !== "audio") {
-        setError(`${f.name} isn't an image, video or audio file.`);
+      if (kind !== "image") {
+        setError(`${f.name} isn't an image.`);
         continue;
       }
       if (f.size > MAX_UPLOAD_BYTES) {
@@ -105,7 +106,7 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
     onSend({
       text: text.trim(),
       attachments: items.map((i) => i.attachment),
-      ...(mode ? { mode } : {}),
+      model,
       ...(aspect ? { aspect } : {}),
       ...(review ? { review } : {}),
     });
@@ -165,7 +166,7 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
               type="url"
               value={link}
               placeholder="https://…"
-              aria-label="Link to an image, video or page"
+              aria-label="Link to an image or page"
               onChange={(e) => setLink(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -203,7 +204,7 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
               ? "Answer the question above to continue"
               : hasFrames
                 ? "Ask for a change, or describe something new"
-                : "Describe an image or video"
+                : "Describe an image"
           }
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -224,7 +225,7 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
             type="file"
             hidden
             multiple
-            accept="image/*,video/*,audio/*"
+            accept="image/*"
             onChange={(e) => {
               if (e.target.files) upload([...e.target.files]);
               e.target.value = "";
@@ -234,8 +235,8 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
             type="button"
             className="icon"
             onClick={() => file.current?.click()}
-            aria-label="Attach photos or videos"
-            title="Attach photos or videos"
+            aria-label="Attach photos"
+            title="Attach photos"
           >
             <Paperclip />
           </button>
@@ -248,10 +249,12 @@ export function Composer({ ref, working, waiting, disabled, canStop, hasFrames, 
           >
             <Link2 />
           </button>
-          <select value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Result type">
-            <option value="">Image or video</option>
-            <option value="image">Image</option>
-            <option value="video">Video</option>
+          <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
+            {CREATE_MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} ({m.hint})
+              </option>
+            ))}
           </select>
           <select value={aspect} onChange={(e) => setAspect(e.target.value)} aria-label="Shape">
             {SHAPES.map(([v, label]) => (

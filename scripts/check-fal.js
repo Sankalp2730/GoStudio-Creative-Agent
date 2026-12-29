@@ -1,11 +1,14 @@
 /**
  * Checks the fal Agent key without starting a generation (no media credits used).
- * Add -- --generate only when you explicitly want to make one paid test image.
+ * -- --generate makes one image. -- --full makes one image and then edits it. Both use a little credit.
  */
 import "dotenv/config";
 import { createFalClient } from "@fal-ai/client";
 import { resolveFalCredentials, falCredentialSource } from "../server/lib/credentials.js";
 import { describe } from "../server/lib/errors.js";
+import { toHandle } from "../server/lib/handles.js";
+import { toAgentRequest } from "../server/lib/request.js";
+import { ALLOWED } from "../shared/models.js";
 
 const credentials = resolveFalCredentials();
 if (!credentials) {
@@ -28,27 +31,54 @@ if (!credentials.includes(":")) {
 }
 console.log("Checking fal Agent access without generating media…");
 
+/** Uses the same request builder as the app, so this tests the real limits too. */
+async function liveTest(withEdit) {
+  const send = async (label, text, extra = {}) => {
+    console.log(`${label}. This uses a little credit…`);
+    const request = toAgentRequest({ text, attachments: [], model: "fal-ai/flux/schnell", ...extra });
+    const result = await agent.run(request, { timeoutMs: 300_000 });
+    const image = result.artifacts.find((a) => a.media_type === "image" && a.files?.length);
+    if (!image) {
+      const why = result.error?.message ?? (result.output_text || "No output returned.");
+      throw new Error(`No image came back (status: ${result.status}). ${why}`);
+    }
+    console.log(`  Image: ${image.files[0].url}`);
+    return { id: result.fal.conversation_id, image };
+  };
+  const made = await send(
+    "Making one image",
+    "One simple image of a red paper boat on calm water. Do not ask questions.",
+  );
+  if (withEdit)
+    await send(
+      "Editing that image",
+      "Change the boat to blue and keep everything else the same. Do not ask questions.",
+      {
+        conversation: toHandle("conversation", made.id),
+        attachments: [{ kind: "frame", artifactId: made.image.id }],
+      },
+    );
+  const { models } = await agent.conversations.generationSummary(made.id);
+  if (!models.length) console.log("fal has not listed the models used yet. Check them in the fal dashboard.");
+  for (const m of models) {
+    const ok = ALLOWED.has(m.endpointId);
+    console.log(`  Model used: ${m.endpointId} ${ok ? "(approved)" : "(NOT APPROVED)"}`);
+    if (!ok) process.exitCode = 1;
+  }
+}
+
 const agent = createFalClient({ credentials }).agent;
 try {
   await agent.conversations.list({ limit: 1, timeoutMs: 20_000 });
   console.log("Success: fal accepted the key and the key can access the Agent.");
-  if (process.argv.includes("--generate")) {
-    console.log("Starting one image generation. This may use fal credit…");
-    const result = await agent.run(
-      { input: "Make one simple image of a red paper boat on calm water. Do not ask questions." },
-      { timeoutMs: 300_000 },
-    );
-    const url = result.artifacts?.flatMap((artifact) => artifact.files ?? []).find((file) => file.url)?.url;
-    if (url) console.log(`Image generated successfully: ${url}`);
-    else {
-      console.error(
-        `The key was accepted, but the Agent did not return an image. Status: ${result.status}. ${result.error?.message ?? result.output_text ?? "No output returned."}`,
-      );
-      process.exitCode = 1;
-    }
-  }
+  const full = process.argv.includes("--full");
+  if (full || process.argv.includes("--generate")) await liveTest(full);
 } catch (error) {
   const status = error?.status ?? error?.cause?.status ?? error?.response?.status ?? "unknown";
+  if (/^No image came back/.test(error?.message)) {
+    console.error(error.message);
+    process.exit(1);
+  }
   const friendly = describe({ status, message: error?.message ?? "Request failed" });
   console.error(`Fal check failed (HTTP ${status}): ${friendly.message}`);
   if (status === 401) console.error("Likely cause: wrong, incomplete, expired, or revoked key.");

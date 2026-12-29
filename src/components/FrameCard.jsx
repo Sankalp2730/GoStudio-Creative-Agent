@@ -1,4 +1,4 @@
-import { Box, Clapperboard, Download, FileDown, ImageOff, Pencil } from "lucide-react";
+import { Box, Download, FileDown, ImageOff, Pencil } from "lucide-react";
 import { useState } from "react";
 /** `<a download>` is ignored for files on another domain, so fetch it first and fall back to a new tab. */
 async function save(frame) {
@@ -25,12 +25,6 @@ export function FrameActions({ frame, onUse }) {
         <button onClick={() => onUse(frame)}>
           <Pencil />
           Edit
-        </button>
-      )}
-      {type === "image" && (
-        <button onClick={() => onUse(frame, "Animate this into a short video: ")}>
-          <Clapperboard />
-          Animate
         </button>
       )}
       <button

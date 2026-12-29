@@ -1,4 +1,4 @@
-import { Clapperboard, Image as ImageIcon, Mountain, Wand2 } from "lucide-react";
+import { Image as ImageIcon, LayoutTemplate, Mountain, Wand2 } from "lucide-react";
 
 const STARTERS = [
   {
@@ -7,9 +7,9 @@ const STARTERS = [
     text: "A premium editorial product photograph of a matte black perfume bottle on sculptural stone, warm directional studio light, subtle reflections. Two takes.",
   },
   {
-    icon: Clapperboard,
-    label: "Cinematic travel film",
-    text: "A 5 second cinematic aerial video drifting over the Amalfi coastline at golden hour, gentle camera movement, shimmering sea.",
+    icon: LayoutTemplate,
+    label: "Event poster",
+    text: 'A poster for a neighbourhood night market: lanterns, food steam and bold shapes, with the title "Night Market" in large, clear lettering.',
   },
   {
     icon: Mountain,
@@ -25,8 +25,8 @@ export function Welcome({ onPick, onUpload }) {
         Imagine it. <em>Bring it to life.</em>
       </h1>
       <p>
-        Describe an image or video in your own words. Each result gets a frame number, so you can ask for changes like
-        “make frame 2 warmer”.
+        Describe an image in your own words. Each result gets a frame number, so you can ask for changes like “make
+        frame 2 warmer”.
       </p>
       <div className="starters">
         {STARTERS.map(({ icon: Icon, label, text }) => (

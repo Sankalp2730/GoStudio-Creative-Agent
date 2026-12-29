@@ -1,3 +1,9 @@
+/**
+ * A stand-in for fal's servers, used by `npm run demo` and the tests. It replaces `fetch` underneath the real SDK
+ * and speaks the same format. It returns sample images, runs no model and spends nothing.
+ */
+import { isRules } from "./guard.js";
+
 // Route files are bundled separately, so shared state has to sit on globalThis.
 const g = globalThis;
 export const demo = (g.__canvasDemo ??= {
@@ -44,7 +50,6 @@ async function say(run, text) {
   bump(run);
 }
 async function generate(run) {
-  const video = run.media === "video";
   const jobs = Array.from({ length: run.count }, () => {
     const op = {
       id: nextId("op"),
@@ -58,12 +63,12 @@ async function generate(run) {
     run.response.output.push(op);
     return op;
   });
-  setActivity(run, video ? "Rendering video" : "Rendering image");
+  setActivity(run, "Rendering image");
   await Promise.all(
     jobs.map(async (op, i) => {
-      const total = video ? 6 : 4;
+      const total = 4;
       for (let step = 1; step <= total; step++) {
-        await sleep(video ? 650 : 420 + i * 160);
+        await sleep(420 + i * 160);
         if (done(run.response)) return;
         op.progress = { completed: step, total };
         bump(run);
@@ -84,8 +89,8 @@ async function generate(run) {
         files: [
           {
             role: "output",
-            url: video ? "/demo/sample.mp4" : `/api/demo-media/frame?seed=${demo.n}`,
-            mime_type: video ? "video/mp4" : "image/svg+xml",
+            url: `/api/demo-media/frame?seed=${demo.n}`,
+            mime_type: "image/svg+xml",
           },
         ],
       };
@@ -195,14 +200,13 @@ function start(request) {
   if (request.conversation && !demo.chats.has(chat)) return null;
   const content =
     typeof request.input === "string" ? [{ type: "input_text", text: request.input }] : request.input[0].content;
-  const text = content.map((c) => (c.type === "input_text" ? c.text : "")).join(" ");
-  const video = /\b(video|animate|clip|motion|reel)\b/i.test(text);
+  const text = content.map((c) => (c.type === "input_text" && !isRules(c.text) ? c.text : "")).join(" ");
   const hasReference = content.some((c) => c.type !== "input_text");
   const run = {
     text,
     hasReference,
-    media: video ? "video" : "image",
-    count: video || hasReference ? 1 : /\b(two|2|variations|takes|options)\b/i.test(text) ? 2 : 1,
+    media: "image",
+    count: hasReference ? 1 : /\b(two|2|variations|takes|options)\b/i.test(text) ? 2 : 1,
     response: {
       id: nextId("resp"),
       status: "queued",
@@ -338,7 +342,7 @@ export const demoFetch = async (input, init) => {
       return json({ id: chat, deleted: true });
     }
     if (action === "items") return json({ data: itemsOf(chat), next_cursor: null });
-    if (action === "generation-summary") return json({ totalCostNanoUsd: 0 });
+    if (action === "generation-summary") return json({ totalCostNanoUsd: 0, models: [] });
   }
   return fail(404, `Demo backend has no ${method} ${url.pathname}`);
 };

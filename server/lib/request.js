@@ -1,10 +1,10 @@
 /** Checks what the browser sent and turns it into a fal Agent request. */
+import { CREATE_MODELS, DEFAULT_MODEL } from "../../shared/models.js";
 import { openHandle, UserError } from "./errors.js";
+import { asksForVideo, rulesFor } from "./guard.js";
 const ASPECTS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4"]);
 export const MAX_ATTACHMENTS = 8;
 export const MAX_TEXT = 8000;
-/** The Image and Video buttons add one of these lines, so the agent does not have to guess. */
-export const MODE_HINTS = { image: "Preferred result: an image.", video: "Preferred result: a video." };
 export function checkKey(key) {
   if (typeof key !== "string" || !/^[\w-]{8,200}$/.test(key)) throw new UserError("Missing request key.");
   return key;
@@ -31,8 +31,12 @@ export function toAgentRequest(body) {
   if (text.length > MAX_TEXT) throw new UserError(`Keep requests under ${MAX_TEXT} characters.`);
   if (attachments.length > MAX_ATTACHMENTS) throw new UserError(`Attach up to ${MAX_ATTACHMENTS} items at a time.`);
   if (body.aspect && !ASPECTS.has(body.aspect)) throw new UserError("Unknown shape.");
-  if (body.mode && !Object.hasOwn(MODE_HINTS, body.mode)) throw new UserError("Choose image or video.");
+  if (asksForVideo(text))
+    throw new UserError("Canvas makes and edits images only for now. Describe a still image instead.");
+  const model = body.model || DEFAULT_MODEL;
+  if (!CREATE_MODELS.some((m) => m.id === model)) throw new UserError("That model isn't available.");
   const overrides = {
+    preferredModels: { "text-to-image": model },
     ...(body.aspect ? { preferences: { aspect_ratio: body.aspect } } : {}),
     ...(body.review ? { reviewBeforeGenerating: true } : {}),
   };
@@ -42,7 +46,7 @@ export function toAgentRequest(body) {
         role: "user",
         content: [
           { type: "input_text", text },
-          ...(body.mode ? [{ type: "input_text", text: MODE_HINTS[body.mode] }] : []),
+          { type: "input_text", text: rulesFor(model) },
           ...attachments.map(toPart),
         ],
       },
@@ -50,7 +54,7 @@ export function toAgentRequest(body) {
     ...(body.conversation ? { conversation: openHandle("conversation", body.conversation) } : {}),
     fal: {
       on_ambiguity: "ask",
-      ...(Object.keys(overrides).length ? { generation_settings_overrides: overrides } : {}),
+      generation_settings_overrides: overrides,
     },
   };
 }

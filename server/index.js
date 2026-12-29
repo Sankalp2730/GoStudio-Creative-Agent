@@ -7,6 +7,7 @@ import { MAX_UPLOAD_BYTES } from "../shared/media.js";
 import { demoMedia } from "./lib/demo-media.js";
 import { describe, openHandle, UserError } from "./lib/errors.js";
 import { agent, createUpload, isConfigured, isDemo, toSnapshot } from "./lib/fal.js";
+import { findViolation } from "./lib/guard.js";
 import { fromHandle, toHandle } from "./lib/handles.js";
 import { falCredentialSource } from "./lib/credentials.js";
 import { toTurns } from "./lib/history.js";
@@ -98,8 +99,17 @@ app.get(
     const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
     try {
-      for await (const response of agent().responses.stream(id, { signal: stop.signal }))
+      for await (const response of agent().responses.stream(id, { signal: stop.signal })) {
+        const violation = findViolation(response);
+        if (violation) {
+          console.error(`[canvas] stopped a run that used something outside the approved models: ${violation}`);
+          await agent()
+            .responses.cancel(id, { timeoutMs: 30_000 })
+            .catch(() => {});
+          throw new UserError("Stopped: the agent tried to use a model this app doesn't allow. Start a new request.");
+        }
         send("snapshot", toSnapshot(response));
+      }
       send("end", {});
     } catch (error) {
       if (!stop.signal.aborted) {
@@ -202,8 +212,7 @@ app.post(
   "/api/uploads",
   guarded(async (req, res) => {
     const { name, mime, size } = req.body ?? {};
-    if (!/^(image|video|audio)\/[\w.+-]+$/.test(String(mime)))
-      throw new UserError("Attach an image, video or audio file.");
+    if (!/^image\/[\w.+-]+$/.test(String(mime))) throw new UserError("Attach an image file.");
     if (!(size > 0 && size <= MAX_UPLOAD_BYTES)) throw new UserError("Files can be up to 90 MB.");
     res.json(await createUpload(String(name).slice(0, 120) || "upload", mime));
   }),
